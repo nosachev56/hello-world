@@ -13,6 +13,7 @@ probe.py — одиночный запрос к публичному API рее�
 """
 
 import json
+import ssl
 import sys
 import urllib.request
 import urllib.error
@@ -48,8 +49,15 @@ def main() -> int:
     data = json.dumps(PAYLOAD).encode("utf-8")
     req = urllib.request.Request(URL, data=data, headers=HEADERS, method="POST")
 
+    # ВНИМАНИЕ: проверка TLS-сертификата отключена ТОЛЬКО для теста.
+    # Такой контекст принимает любой сертификат и делает запрос уязвимым к MITM —
+    # не оставляйте это в рабочем/боевом коде.
+    ssl_context = ssl.create_default_context()
+    ssl_context.check_hostname = False
+    ssl_context.verify_mode = ssl.CERT_NONE
+
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        with urllib.request.urlopen(req, timeout=TIMEOUT, context=ssl_context) as resp:
             body = resp.read().decode("utf-8", errors="replace")
             print(f"# HTTP {resp.status} {resp.reason}", file=sys.stderr)
     except urllib.error.HTTPError as e:
